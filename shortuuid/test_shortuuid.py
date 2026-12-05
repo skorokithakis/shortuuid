@@ -139,6 +139,21 @@ class ClassShortUUIDTest(unittest.TestCase):
         self.assertRaises(ValueError, su1.set_alphabet, "1")
         self.assertRaises(ValueError, su1.set_alphabet, "1111111")
 
+    def test_alphabet_is_sorted_by_default(self):
+        su = ShortUUID("zyxwzy")
+        self.assertEqual("wxyz", su.get_alphabet())
+
+    def test_set_alphabet_is_sorted_by_default(self):
+        su = ShortUUID()
+        su.set_alphabet("zyxwzy")
+        self.assertEqual("wxyz", su.get_alphabet())
+
+    def test_decode_legacy(self):
+        su = ShortUUID()
+        u = UUID("{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}")
+        legacy_string = "CXc85b4rqinB7s5J52TRYb"[::-1]
+        self.assertEqual(su.decode(legacy_string, legacy=True), u)
+
     def test_encoded_length(self):
         su1 = ShortUUID()
         self.assertEqual(su1.encoded_length(), 22)
@@ -170,6 +185,11 @@ class ClassShortUUIDTest(unittest.TestCase):
 
 
 class ShortUUIDPaddingTest(unittest.TestCase):
+    def test_uuid_pad_length(self):
+        su = ShortUUID()
+        self.assertEqual(len(su.uuid(pad_length=30)), 30)
+        self.assertEqual(len(su.uuid("example.com", pad_length=30)), 30)
+
     def test_padding(self):
         su = ShortUUID()
         random_uid = uuid4()
