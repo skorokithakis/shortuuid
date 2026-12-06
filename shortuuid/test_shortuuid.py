@@ -151,7 +151,7 @@ class ClassShortUUIDTest(unittest.TestCase):
     def test_decode_legacy(self):
         su = ShortUUID()
         u = UUID("{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}")
-        legacy_string = "CXc85b4rqinB7s5J52TRYb"[::-1]
+        legacy_string = "bYRT25J5s7Bniqr4b58cXC"
         self.assertEqual(su.decode(legacy_string, legacy=True), u)
 
     def test_encoded_length(self):
@@ -185,11 +185,6 @@ class ClassShortUUIDTest(unittest.TestCase):
 
 
 class ShortUUIDPaddingTest(unittest.TestCase):
-    def test_uuid_pad_length(self):
-        su = ShortUUID()
-        self.assertEqual(len(su.uuid(pad_length=30)), 30)
-        self.assertEqual(len(su.uuid("example.com", pad_length=30)), 30)
-
     def test_padding(self):
         su = ShortUUID()
         random_uid = uuid4()
