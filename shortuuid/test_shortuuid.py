@@ -139,6 +139,21 @@ class ClassShortUUIDTest(unittest.TestCase):
         self.assertRaises(ValueError, su1.set_alphabet, "1")
         self.assertRaises(ValueError, su1.set_alphabet, "1111111")
 
+    def test_alphabet_is_sorted_by_default(self):
+        su = ShortUUID("zyxwzy")
+        self.assertEqual("wxyz", su.get_alphabet())
+
+    def test_set_alphabet_is_sorted_by_default(self):
+        su = ShortUUID()
+        su.set_alphabet("zyxwzy")
+        self.assertEqual("wxyz", su.get_alphabet())
+
+    def test_decode_legacy(self):
+        su = ShortUUID()
+        u = UUID("{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}")
+        legacy_string = "bYRT25J5s7Bniqr4b58cXC"
+        self.assertEqual(su.decode(legacy_string, legacy=True), u)
+
     def test_encoded_length(self):
         su1 = ShortUUID()
         self.assertEqual(su1.encoded_length(), 22)
