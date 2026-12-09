@@ -86,7 +86,8 @@ class ShortUUID(object):
         """
         Decode a string according to the current alphabet into a UUID.
 
-        Raises ValueError when encountering illegal characters or a too-long string.
+        Raises ValueError when encountering illegal characters, or when the decoded
+        value does not fit in 128 bits. Extra leading padding characters are accepted.
 
         If string too short, fills leftmost (MSB) bits with 0.
 
