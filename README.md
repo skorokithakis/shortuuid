@@ -21,10 +21,8 @@ To install `shortuuid` you need:
 If you have the dependencies, you have multiple options of installation:
 
 -   With pip (preferred), do `pip install shortuuid`.
--   With setuptools, do `easy_install shortuuid`.
--   To install the source, download it from
-    https://github.com/stochastic-technologies/shortuuid and run `python setup.py
-    install`.
+-   To install from source, clone https://github.com/skorokithakis/shortuuid and run
+    `pip install .` inside it.
 
 
 Usage
@@ -43,25 +41,29 @@ You can then generate a short UUID:
 'vytxeTZskVKR7C7WgdSP3d'
 ```
 
-If you prefer a version 5 UUID, you can pass a name (DNS or URL) to the call and it will
-be used as a namespace (`uuid.NAMESPACE_DNS` or `uuid.NAMESPACE_URL`) for the resulting
-UUID:
+If you prefer a version 5 UUID, you can pass a name to the call. Names starting with
+`http://` or `https://` use the `uuid.NAMESPACE_URL` namespace; anything else uses
+`uuid.NAMESPACE_DNS`. The result is deterministic, so the same name always gives the
+same ID:
 
 ```python
 >>> shortuuid.uuid(name="example.com")
 'exu3DTbj2ncsn9tLdLWspw'
 
->>> shortuuid.uuid(name="<http://example.com>")
-'shortuuid.uuid(name="<http://example.com>")'
+>>> shortuuid.uuid(name="http://example.com")
+'T35fvrnVz6SMSdh9y5hs8c'
 ```
 
-You can also generate a cryptographically secure random string (using `os.urandom()`
-internally) with:
+You can also generate a cryptographically secure random string (using the `secrets`
+module internally) with:
 
 ```python
->>> shortuuid.ShortUUID().random(length=22)
+>>> shortuuid.random(length=22)
 'RaF56o2r58hTKT7AYS9doj'
 ```
+
+Unlike `uuid()`, `random()` is not derived from a UUID, so its output cannot be
+`decode()`d back into one.
 
 To see the alphabet that is being used to generate new UUIDs:
 
@@ -122,23 +124,41 @@ True
 'MLpZDiE'
 
 >>> h = shortuuid.decode(short)
+>>> h
 UUID('00000000-0000-0000-0000-009a5b27f8b9')
 
 >>> shortuuid.decode(shortuuid.encode(h)) == h
 True
 ```
 
+`encode()` pads its output to the length needed to fit any UUID in the current
+alphabet (22 characters for the default alphabet), so every encoded ID has the same
+length. You can ask for a different padding with `pad_length`, or query the length with
+`encoded_length()`:
+
+```python
+>>> shortuuid.encode(uuid.UUID(int=5), pad_length=10)
+'2222222227'
+
+>>> shortuuid.ShortUUID().encoded_length()
+22
+```
+
+`encode()` raises `ValueError` if it is given anything other than a `uuid.UUID`, and
+`decode()` raises `ValueError` if the string contains a character that is not in the
+current alphabet or is too long to fit in a UUID.
+
 
 Class-based usage
 -----------------
 
 If you need to have various alphabets per-thread, you can use the `ShortUUID` class,
-like so:
+like so (the module-level functions are just methods of a shared default instance):
 
 ```python
 >>> su = shortuuid.ShortUUID(alphabet="01345678")
 >>> su.uuid()
-'034636353306816784480643806546503818874456'
+'4836401843343715611351454717030518764870658'
 
 >>> su.get_alphabet()
 '01345678'
@@ -157,6 +177,17 @@ Command-line usage
 ```bash
 $ shortuuid
 fZpeF6gcskHbSpTgpQCkcJ
+```
+
+It can also convert between UUIDs and short UUIDs (pass `--legacy` to `decode` for
+strings made with versions before 1.0.0, see the compatibility note below):
+
+```bash
+$ shortuuid encode 6ca4f0f8-2508-4bac-b8f1-5d1e3da2247a
+MLpZDiEXM4VsUryR9oE8uc
+
+$ shortuuid decode MLpZDiEXM4VsUryR9oE8uc
+6ca4f0f8-2508-4bac-b8f1-5d1e3da2247a
 ```
 
 
@@ -185,8 +216,13 @@ class MyModel(models.Model):
 ```
 
 The field is the same as the `CharField`, with a `length` argument (the length of the
-ID), an `alphabet` argument, and the `default` argument removed. Everything else is
-exactly the same, e.g. `index`, `help_text`, `max_length`, etc.
+ID, default 22), an `alphabet` argument, an optional `prefix` that is prepended to every
+generated ID, and the `default` argument removed. If you don't pass `max_length`, it is
+set to `length` plus the length of `prefix`. Everything else is exactly the same, e.g.
+`index`, `help_text`, etc.
+
+The values are made with `random()`, not `uuid()`, so they are plain random strings
+rather than encoded UUIDs.
 
 
 Compatibility note
@@ -200,7 +236,7 @@ That option will go away in the future, so you will want to convert your UUIDs t
 strings using the new method. This can be done like so:
 
 ```python
->>> new_uuid_str = encode(decode(old_uuid_str, legacy=True))
+>>> new_uuid_str = shortuuid.encode(shortuuid.decode(old_uuid_str, legacy=True))
 ```
 
 License
