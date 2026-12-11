@@ -65,11 +65,6 @@ class ShortUUID(object):
 
         self.set_alphabet(alphabet, dont_sort_alphabet=dont_sort_alphabet)
 
-    @property
-    def _length(self) -> int:
-        """Return the necessary length to fit the entire UUID given the current alphabet."""
-        return int(math.ceil(math.log(2**128, self._alpha_len)))
-
     def encode(self, uuid: _uu.UUID, pad_length: Optional[int] = None) -> str:
         """
         Encode a UUID into a string (LSB first) according to the alphabet.
@@ -143,6 +138,9 @@ class ShortUUID(object):
             self._alphabet = new_alphabet
             self._alphabet_str = "".join(new_alphabet)
             self._alpha_len = len(self._alphabet)
+            # Precomputed here rather than on each call, because this is the only
+            # place the alphabet changes and uuid()/encode()/random() all need it.
+            self._length = int(math.ceil(math.log(2**128, self._alpha_len)))
             # Cache char->index mapping for O(1) lookups in decode()
             self._alphabet_index = {
                 char: idx for idx, char in enumerate(self._alphabet)
