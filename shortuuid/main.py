@@ -1,5 +1,6 @@
 """Concise UUID generation."""
 
+import functools
 import math
 import secrets
 import uuid as _uu
@@ -56,6 +57,12 @@ def string_to_int(
     return number
 
 
+@functools.lru_cache(maxsize=None)
+def _uuid_length(alpha_len: int) -> int:
+    """Return the length that fits a 128-bit UUID in an alphabet of `alpha_len`."""
+    return int(math.ceil(math.log(2**128, alpha_len)))
+
+
 class ShortUUID(object):
     def __init__(
         self, alphabet: Optional[str] = None, dont_sort_alphabet: bool = False
@@ -68,7 +75,7 @@ class ShortUUID(object):
     @property
     def _length(self) -> int:
         """Return the necessary length to fit the entire UUID given the current alphabet."""
-        return int(math.ceil(math.log(2**128, self._alpha_len)))
+        return _uuid_length(self._alpha_len)
 
     def encode(self, uuid: _uu.UUID, pad_length: Optional[int] = None) -> str:
         """
