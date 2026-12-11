@@ -1,6 +1,5 @@
 """Concise UUID generation."""
 
-import functools
 import math
 import secrets
 import uuid as _uu
@@ -57,12 +56,6 @@ def string_to_int(
     return number
 
 
-@functools.lru_cache(maxsize=None)
-def _uuid_length(alpha_len: int) -> int:
-    """Return the length that fits a 128-bit UUID in an alphabet of `alpha_len`."""
-    return int(math.ceil(math.log(2**128, alpha_len)))
-
-
 class ShortUUID(object):
     def __init__(
         self, alphabet: Optional[str] = None, dont_sort_alphabet: bool = False
@@ -71,11 +64,6 @@ class ShortUUID(object):
             alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" "abcdefghijkmnopqrstuvwxyz"
 
         self.set_alphabet(alphabet, dont_sort_alphabet=dont_sort_alphabet)
-
-    @property
-    def _length(self) -> int:
-        """Return the necessary length to fit the entire UUID given the current alphabet."""
-        return _uuid_length(self._alpha_len)
 
     def encode(self, uuid: _uu.UUID, pad_length: Optional[int] = None) -> str:
         """
@@ -150,6 +138,9 @@ class ShortUUID(object):
             self._alphabet = new_alphabet
             self._alphabet_str = "".join(new_alphabet)
             self._alpha_len = len(self._alphabet)
+            # Precomputed here rather than on each call, because this is the only
+            # place the alphabet changes and uuid()/encode()/random() all need it.
+            self._length = int(math.ceil(math.log(2**128, self._alpha_len)))
             # Cache char->index mapping for O(1) lookups in decode()
             self._alphabet_index = {
                 char: idx for idx, char in enumerate(self._alphabet)
