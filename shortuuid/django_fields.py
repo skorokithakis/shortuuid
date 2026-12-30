@@ -28,12 +28,18 @@ class ShortUUIDField(models.CharField):
         super().__init__(*args, **kwargs)
 
     def check(self, **kwargs: Any) -> List[checks.CheckMessage]:
+        errors = super().check(**kwargs)
+        max_length_invalid = any(
+            error.id in ("fields.E120", "fields.E121") for error in errors
+        )
         return [
-            *super().check(**kwargs),
-            *self._check_shortuuid_options(),
+            *errors,
+            *self._check_shortuuid_options(check_max_length=not max_length_invalid),
         ]
 
-    def _check_shortuuid_options(self) -> List[checks.CheckMessage]:
+    def _check_shortuuid_options(
+        self, check_max_length: bool = True
+    ) -> List[checks.CheckMessage]:
         errors = []
         if self.length < 1:
             errors.append(
@@ -43,8 +49,10 @@ class ShortUUIDField(models.CharField):
                     id="shortuuid.E001",
                 )
             )
-        if self.max_length is not None and self.max_length < self.length + len(
-            self.prefix
+        if (
+            check_max_length
+            and self.max_length is not None
+            and self.max_length < self.length + len(self.prefix)
         ):
             errors.append(
                 checks.Error(

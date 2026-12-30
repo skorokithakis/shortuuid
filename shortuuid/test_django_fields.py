@@ -5,12 +5,15 @@ import django
 from django.conf import settings
 from django.db import models
 from django.db.migrations.writer import MigrationWriter
+from django.test.utils import isolate_apps
 
 from shortuuid.django_fields import ShortUUIDField
 
-if not settings.configured:
-    settings.configure(INSTALLED_APPS=[])
-    django.setup()
+
+def setUpModule():
+    if not settings.configured:
+        settings.configure(INSTALLED_APPS=[])
+        django.setup()
 
 
 class ShortUUIDFieldTest(unittest.TestCase):
@@ -43,16 +46,21 @@ class ShortUUIDFieldTest(unittest.TestCase):
 
     def _check_errors(self, **options):
         field = ShortUUIDField(**options)
-        model = type(
-            "ShortUUIDFieldModel" + str(id(field)),
-            (models.Model,),
-            {
-                "__module__": __name__,
-                "field": field,
-                "Meta": type("Meta", (), {"app_label": "shortuuid_test"}),
-            },
-        )
-        return model._meta.get_field("field").check()
+        with isolate_apps("shortuuid"):
+            model = type(
+                "ShortUUIDFieldModel",
+                (models.Model,),
+                {
+                    "__module__": __name__,
+                    "field": field,
+                    "Meta": type("Meta", (), {"app_label": "shortuuid"}),
+                },
+            )
+            return model._meta.get_field("field").check()
+
+    def test_invalid_max_length_type_reports_django_error(self):
+        errors = self._check_errors(length=22, max_length="40")
+        self.assertEqual([error.id for error in errors], ["fields.E121"])
 
     def test_invalid_field_options_report_system_check_errors(self):
         cases = (
