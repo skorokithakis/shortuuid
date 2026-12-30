@@ -40,7 +40,14 @@ def cli(*args: Any) -> None:
     passed_args = parser.parse_args(*args)
 
     if hasattr(passed_args, "func"):
-        passed_args.func(passed_args)
+        try:
+            passed_args.func(passed_args)
+        except ValueError as exc:
+            # Report invalid input (e.g. a short UUID with characters
+            # outside the alphabet) as a CLI error, like argparse does
+            # for a malformed UUID passed to `encode`, instead of
+            # showing a traceback.
+            parser.error(str(exc))
     else:
         # Maintain legacy behaviour
         print(uuid())
