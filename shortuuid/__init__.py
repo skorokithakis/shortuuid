@@ -6,7 +6,7 @@ from shortuuid.main import set_alphabet
 from shortuuid.main import ShortUUID
 from shortuuid.main import uuid
 
-__version__ = "1.0.13"
+__version__ = "1.1.0"
 __all__ = [
     "decode",
     "encode",

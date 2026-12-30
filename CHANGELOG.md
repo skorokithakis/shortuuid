@@ -1,15 +1,29 @@
 # Changelog
 
 
-## Unreleased
+## v1.1.0 (2026-12-30)
 
 ### Features
 
 * Allow compatibility with other ShortUUID libraries (#104) (#107) [Thiago Marinho]
 
+### Changes
+
+* Require Python 3.10 or later. [Stavros Korokithakis]
+
 ### Fixes
 
-* Preserve ValueError for invalid characters in string_to_int. [Claude]
+* Validate ShortUUIDField options with Django system checks (#125) [Saifullah Fayyaz]
+
+* Report invalid `decode` input as a CLI error instead of a traceback (#124) [joyboy]
+
+* Sync __version__ with pyproject.toml. [Stavros Korokithakis]
+
+* Avoid rounding up exact encoded lengths (#118) [Shaowei Chen]
+
+* Preserve Django field alphabet order in migrations (#117) [rui-zju]
+
+* Fix string_to_int radix when alphabet_index is provided (#115) [patchwright]
 
 * Don't install COPYING at top level of wheel (#105) [Colin Watson]
 
