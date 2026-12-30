@@ -1,8 +1,10 @@
+import io
 import os
 import string
 import sys
 import unittest
 from collections import defaultdict
+from contextlib import redirect_stderr
 from unittest.mock import patch
 from uuid import UUID
 from uuid import uuid4
@@ -285,6 +287,19 @@ class CliTest(unittest.TestCase):
 
         terminal_output = mock_print.call_args[0][0]
         self.assertEqual(terminal_output, "3b1f8b40-222c-4a6e-b77e-779d5a94e21c")
+
+    def test_decode_invalid_input_exits_cleanly(self):
+        # Like `encode` with a malformed UUID (argparse, exit 2), `decode`
+        # with an invalid or too-long string should report a CLI error
+        # instead of raising an uncaught ValueError traceback.
+        for value in ("!!!", "z" * 30):
+            with self.subTest(value=value):
+                stderr = io.StringIO()
+                with redirect_stderr(stderr):
+                    with self.assertRaises(SystemExit) as ctx:
+                        cli(["decode", value])
+                self.assertEqual(ctx.exception.code, 2)
+                self.assertIn("error:", stderr.getvalue())
 
 
 if __name__ == "__main__":
