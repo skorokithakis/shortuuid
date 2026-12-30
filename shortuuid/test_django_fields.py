@@ -33,3 +33,24 @@ class ShortUUIDFieldTest(unittest.TestCase):
                 field = ShortUUIDField(alphabet="cba", **options)
                 self.assertNotIn("dont_sort_alphabet", field.deconstruct()[3])
                 self.assertFalse(field.clone().dont_sort_alphabet)
+
+    def test_invalid_field_options_raise_at_definition(self):
+        invalid = (
+            {"length": 0},
+            {"length": -3},
+            {"length": 2.5},
+            {"prefix": 123},
+            {"alphabet": "a"},
+            {"alphabet": "aa"},
+            {"length": 22, "prefix": "id_", "max_length": 10},
+            {"length": 4, "prefix": "id_", "max_length": 6},
+        )
+        for options in invalid:
+            with self.subTest(options=options):
+                with self.assertRaises(ValueError):
+                    ShortUUIDField(**options)
+
+    def test_max_length_larger_than_generated_value_is_allowed(self):
+        field = ShortUUIDField(length=16, max_length=40)
+        self.assertEqual(field.max_length, 40)
+        self.assertEqual(len(field.get_default()), 16)
