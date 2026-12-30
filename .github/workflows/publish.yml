@@ -1,0 +1,40 @@
+name: publish
+
+# Publishing a GitHub release uploads that version to PyPI. Authentication uses
+# PyPI trusted publishing (OIDC), so no API token is stored in the repository.
+# The PyPI project must list this workflow (publish.yml) and the "pypi"
+# environment as a trusted publisher.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Build wheel and sdist
+        run: pipx run --spec build pyproject-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Upload to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
