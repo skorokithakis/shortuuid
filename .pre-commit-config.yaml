@@ -22,8 +22,8 @@ repos:
   rev: v1.8.0
   hooks:
   - id: vermin
-    name: Verify Python 3.6+ compatibility
-    args: ['-t=3.6-', '--violations']
+    name: Verify Python 3.10+ compatibility
+    args: ['-t=3.10-', '--violations']
 - repo: local
   hooks:
   - id: gitchangelog

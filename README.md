@@ -16,7 +16,7 @@ Installation
 
 To install `shortuuid` you need:
 
--   Python 3.6+
+-   Python 3.10+
 
 If you have the dependencies, you have multiple options of installation:
 

@@ -6,11 +6,11 @@ license = "BSD-3-Clause"
 classifiers = [
   "License :: OSI Approved :: BSD License",
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.6",
-  "Programming Language :: Python :: 3.7",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Software Development :: Libraries :: Python Modules"
 ]
 homepage = "https://github.com/skorokithakis/shortuuid/"
@@ -24,7 +24,7 @@ include = [
 shortuuid = "shortuuid.cli:cli"
 
 [tool.poetry.dependencies]
-python = ">=3.6"
+python = ">=3.10"
 
 [build-system]
 requires = ["poetry-core"]
