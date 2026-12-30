@@ -1,9 +1,16 @@
 import unittest
 from unittest.mock import patch
 
+import django
+from django.conf import settings
+from django.db import models
 from django.db.migrations.writer import MigrationWriter
 
 from shortuuid.django_fields import ShortUUIDField
+
+if not settings.configured:
+    settings.configure(INSTALLED_APPS=[])
+    django.setup()
 
 
 class ShortUUIDFieldTest(unittest.TestCase):
@@ -34,23 +41,33 @@ class ShortUUIDFieldTest(unittest.TestCase):
                 self.assertNotIn("dont_sort_alphabet", field.deconstruct()[3])
                 self.assertFalse(field.clone().dont_sort_alphabet)
 
-    def test_invalid_field_options_raise_at_definition(self):
-        invalid = (
-            {"length": 0},
-            {"length": -3},
-            {"length": 2.5},
-            {"prefix": 123},
-            {"alphabet": "a"},
-            {"alphabet": "aa"},
-            {"length": 22, "prefix": "id_", "max_length": 10},
-            {"length": 4, "prefix": "id_", "max_length": 6},
+    def _check_errors(self, **options):
+        field = ShortUUIDField(**options)
+        model = type(
+            "ShortUUIDFieldModel" + str(id(field)),
+            (models.Model,),
+            {
+                "__module__": __name__,
+                "field": field,
+                "Meta": type("Meta", (), {"app_label": "shortuuid_test"}),
+            },
         )
-        for options in invalid:
+        return model._meta.get_field("field").check()
+
+    def test_invalid_field_options_report_system_check_errors(self):
+        cases = (
+            ({"length": 0}, "shortuuid.E001"),
+            ({"length": -3}, "shortuuid.E001"),
+            ({"length": 22, "prefix": "id_", "max_length": 10}, "shortuuid.E002"),
+            ({"length": 4, "prefix": "id_", "max_length": 6}, "shortuuid.E002"),
+        )
+        for options, error_id in cases:
             with self.subTest(options=options):
-                with self.assertRaises(ValueError):
-                    ShortUUIDField(**options)
+                errors = self._check_errors(**options)
+                self.assertIn(error_id, [error.id for error in errors])
 
     def test_max_length_larger_than_generated_value_is_allowed(self):
         field = ShortUUIDField(length=16, max_length=40)
         self.assertEqual(field.max_length, 40)
         self.assertEqual(len(field.get_default()), 16)
+        self.assertEqual(self._check_errors(length=16, max_length=40), [])

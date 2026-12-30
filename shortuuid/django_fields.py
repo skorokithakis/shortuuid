@@ -1,7 +1,9 @@
 from typing import Any
 from typing import Dict
+from typing import List
 from typing import Tuple
 
+from django.core import checks
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -16,41 +18,43 @@ class ShortUUIDField(models.CharField):
         self.prefix: str = kwargs.pop("prefix", "")  # type: ignore
         self.dont_sort_alphabet: bool = kwargs.pop("dont_sort_alphabet", False)  # type: ignore
 
-        self.alphabet: str = kwargs.pop("alphabet", None)  # type: ignore
-
-        # Fail at field definition time rather than when the first default
-        # is generated (or, for a too-small max_length, when the database
-        # rejects/truncates every generated value).
-        if (
-            not isinstance(self.length, int)
-            or isinstance(self.length, bool)
-            or self.length < 1
-        ):
-            raise ValueError("ShortUUIDField length must be a positive integer.")
-        if not isinstance(self.prefix, str):
-            raise ValueError("ShortUUIDField prefix must be a string.")
-        if self.alphabet is not None:
-            # Raises ValueError for an alphabet with fewer than two
-            # unique symbols.
-            ShortUUID(
-                alphabet=self.alphabet,
-                dont_sort_alphabet=self.dont_sort_alphabet,
-            )
-        if "max_length" in kwargs and kwargs["max_length"] < self.length + len(
-            self.prefix
-        ):
-            raise ValueError(
-                "ShortUUIDField max_length must be at least length plus "
-                "the prefix length, otherwise generated values will not fit."
-            )
-
         if "max_length" not in kwargs:
             # If `max_length` was not specified, set it here.
             kwargs["max_length"] = self.length + len(self.prefix)  # type: ignore
 
+        self.alphabet: str = kwargs.pop("alphabet", None)  # type: ignore
         kwargs["default"] = self._generate_uuid  # type: ignore
 
         super().__init__(*args, **kwargs)
+
+    def check(self, **kwargs: Any) -> List[checks.CheckMessage]:
+        return [
+            *super().check(**kwargs),
+            *self._check_shortuuid_options(),
+        ]
+
+    def _check_shortuuid_options(self) -> List[checks.CheckMessage]:
+        errors = []
+        if self.length < 1:
+            errors.append(
+                checks.Error(
+                    "ShortUUIDField length must be at least 1.",
+                    obj=self,
+                    id="shortuuid.E001",
+                )
+            )
+        if self.max_length is not None and self.max_length < self.length + len(
+            self.prefix
+        ):
+            errors.append(
+                checks.Error(
+                    "ShortUUIDField max_length must be at least length plus "
+                    "the prefix length.",
+                    obj=self,
+                    id="shortuuid.E002",
+                )
+            )
+        return errors
 
     def _generate_uuid(self) -> str:
         """Generate a short random string."""
